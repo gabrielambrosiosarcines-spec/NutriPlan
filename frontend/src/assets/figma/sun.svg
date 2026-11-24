@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icono &#194;&#183; sun" clip-path="url(#clip0_0_12)">
+<path id="Vector" d="M16 1.33333V5.33333M16 26.6667V30.6667M1.33333 16H5.33333M26.6667 16H30.6667M5.33333 5.33333L8 8M24 24L26.6667 26.6667M5.33333 26.6667L8 24M24 8L26.6667 5.33333M21.3333 16C21.3333 17.4145 20.7714 18.771 19.7712 19.7712C18.771 20.7714 17.4145 21.3333 16 21.3333C14.5855 21.3333 13.229 20.7714 12.2288 19.7712C11.2286 18.771 10.6667 17.4145 10.6667 16C10.6667 14.5855 11.2286 13.229 12.2288 12.2288C13.229 11.2286 14.5855 10.6667 16 10.6667C17.4145 10.6667 18.771 11.2286 19.7712 12.2288C20.7714 13.229 21.3333 14.5855 21.3333 16Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#EAB518"/>
+</g>
+<defs>
+<clipPath id="clip0_0_12">
+<rect width="32" height="32" fill="white"/>
+</clipPath>
+</defs>
+</svg>
