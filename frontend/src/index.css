@@ -14,6 +14,10 @@
   --color-nutriplan-selected: #c4ef00;
   --color-nutriplan-selected-soft: #e6f5d9;
   --color-nutriplan-border: #d7e6d4;
+  --radius-nutriplan-control: 0.75rem;
+  --radius-nutriplan-card: 1rem;
+  --shadow-nutriplan-card: 0 6px 20px rgb(0 80 55 / 5%);
+  --shadow-nutriplan-elevated: 0 8px 24px rgb(0 80 55 / 12%);
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -49,7 +53,7 @@ input:focus-visible {
   width: 100%;
   min-height: 48px;
   border: 1px solid var(--color-nutriplan-border);
-  border-radius: 12px;
+  border-radius: var(--radius-nutriplan-control);
   background: #ffffff;
   padding: 0 16px;
   color: var(--color-nutriplan-text);
@@ -73,7 +77,7 @@ input:focus-visible {
   width: 100%;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-nutriplan-control);
   background: var(--color-nutriplan-secondary);
   color: white;
   font-size: 1rem;

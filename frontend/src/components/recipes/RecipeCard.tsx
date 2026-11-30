@@ -1,7 +1,16 @@
 import { Link } from 'react-router-dom'
+import breakfastImage from '../../assets/figma/recipe-breakfast.png'
+import chickenImage from '../../assets/figma/recipe-chicken.png'
 import clockIcon from '../../assets/figma/recipe-clock.svg'
-import forkIcon from '../../assets/figma/fork.svg'
+import saladImage from '../../assets/figma/recipe-salad.png'
 import type { ApiRecipe } from '../../types'
+
+const recipeImages: Record<ApiRecipe['tipoComida'], string> = {
+  Desayuno: breakfastImage,
+  Almuerzo: chickenImage,
+  Cena: saladImage,
+  Merienda: breakfastImage,
+}
 
 type RecipeCardProps = {
   recipe: ApiRecipe
@@ -10,8 +19,12 @@ type RecipeCardProps = {
 export function RecipeCard({ recipe }: RecipeCardProps) {
   return (
     <article className="flex min-h-[150px] gap-4 rounded-2xl border border-nutriplan-border bg-white p-4 shadow-[0_4px_14px_rgba(0,41,20,0.04)]">
-      <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-nutriplan-selected-soft sm:size-24">
-        <img alt="" className="size-10 sm:size-12" src={forkIcon} />
+      <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-nutriplan-selected-soft sm:size-24">
+        <img
+          alt=""
+          className="size-full object-cover"
+          src={recipeImages[recipe.tipoComida]}
+        />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -24,7 +37,9 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
             </h2>
           </div>
           <span className="rounded-full bg-[#f1f5ef] px-2.5 py-1 text-xs font-semibold text-nutriplan-muted">
-            S/ {recipe.costoEstimado.toFixed(2)}
+            {recipe.costoEstimado === null
+              ? 'Costo pendiente'
+              : `S/ ${recipe.costoEstimado.toFixed(2)}`}
           </span>
         </div>
         <p className="mt-2 line-clamp-2 text-sm leading-5 text-nutriplan-muted">
@@ -33,7 +48,9 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-nutriplan-muted">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f5ef] px-2.5 py-1">
             <img alt="" className="size-3.5" src={clockIcon} />
-            {recipe.tiempoPreparacionMinutos} min
+            {recipe.tiempoPreparacionMinutos === null
+              ? 'Tiempo pendiente'
+              : `${recipe.tiempoPreparacionMinutos} min`}
           </span>
           <span>{recipe.porciones} porciones</span>
           <Link

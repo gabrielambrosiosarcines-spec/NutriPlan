@@ -1,0 +1,12 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# Local development configuration
+**/appsettings.Local.json
+*.user
+*.suo
+
+# IDE files
+.vs/
+.vscode/

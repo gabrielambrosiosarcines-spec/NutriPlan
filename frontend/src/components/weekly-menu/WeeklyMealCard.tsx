@@ -1,7 +1,16 @@
 import { Link } from 'react-router-dom'
+import breakfastImage from '../../assets/figma/recipe-breakfast.png'
+import chickenImage from '../../assets/figma/recipe-chicken.png'
 import clockIcon from '../../assets/figma/recipe-clock.svg'
-import forkIcon from '../../assets/figma/fork.svg'
+import saladImage from '../../assets/figma/recipe-salad.png'
 import type { ApiMenuMeal } from '../../types'
+
+const mealImages: Record<ApiMenuMeal['tipoComida'], string> = {
+  Desayuno: breakfastImage,
+  Almuerzo: chickenImage,
+  Cena: saladImage,
+  Merienda: breakfastImage,
+}
 
 type WeeklyMealCardProps = {
   meal: ApiMenuMeal
@@ -14,13 +23,20 @@ export function WeeklyMealCard({
   isRegenerating,
   onRegenerate,
 }: WeeklyMealCardProps) {
-  const assigned = meal.estado === 'Asignada' && meal.recetaId !== null
+  const assigned =
+    meal.estado === 'Asignada' &&
+    meal.recetaId !== null &&
+    meal.recetaNombre !== null
 
   return (
-    <article className="rounded-2xl border border-nutriplan-border bg-white p-4 shadow-[0_4px_14px_rgba(0,41,20,0.04)]">
-      <div className="flex items-start gap-4">
-        <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-nutriplan-selected-soft">
-          <img alt="" className="size-8" src={forkIcon} />
+    <article className="rounded-2xl border border-nutriplan-border bg-white p-4 shadow-[0_6px_20px_rgba(0,80,55,0.05)] sm:p-5">
+      <div className="flex items-center gap-4">
+        <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-nutriplan-selected-soft">
+          <img
+            alt=""
+            className="size-full object-cover"
+            src={mealImages[meal.tipoComida]}
+          />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +51,7 @@ export function WeeklyMealCard({
           </div>
           {assigned ? (
             <Link
-              className="mt-2 block truncate text-sm font-semibold text-nutriplan-primary hover:underline"
+              className="mt-2 block break-words text-sm font-semibold text-nutriplan-primary hover:underline"
               to={`/recetas/${meal.recetaId}`}
             >
               {meal.recetaNombre}

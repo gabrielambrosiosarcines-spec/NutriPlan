@@ -3,11 +3,20 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import backIcon from '../assets/figma/back.svg'
+import breakfastImage from '../assets/figma/recipe-breakfast.png'
+import chickenImage from '../assets/figma/recipe-chicken.png'
 import clockIcon from '../assets/figma/recipe-clock.svg'
-import forkIcon from '../assets/figma/fork.svg'
+import saladImage from '../assets/figma/recipe-salad.png'
 import { getApiErrorMessage } from '../services/auth'
 import { getRecipeById } from '../services/recipes'
 import type { ApiRecipeDetail } from '../types'
+
+const recipeImages: Record<ApiRecipeDetail['tipoComida'], string> = {
+  Desayuno: breakfastImage,
+  Almuerzo: chickenImage,
+  Cena: saladImage,
+  Merienda: breakfastImage,
+}
 
 export function RecipeDetailPage() {
   const { recipeId } = useParams()
@@ -77,9 +86,15 @@ export function RecipeDetailPage() {
     )
   }
 
+  const preparationSteps = recipe.instrucciones
+    .split(/\r?\n+/)
+    .map((step) => step.trim())
+    .filter(Boolean)
+    .map((step) => step.replace(/^\d+[.)]\s*/, ''))
+
   return (
-    <section className="min-h-screen bg-nutriplan-surface px-5 pb-12 pt-8 sm:px-8 lg:px-12 lg:pt-10">
-      <div className="mx-auto max-w-5xl">
+    <section className="min-h-screen bg-nutriplan-background px-4 pb-10 pt-6 sm:px-8 sm:pt-8 lg:px-10 lg:pb-12 lg:pt-10">
+      <div className="mx-auto max-w-7xl">
         <Link
           aria-label="Volver a recetas"
           className="inline-flex size-10 items-center justify-center rounded-full border border-nutriplan-border bg-white"
@@ -88,78 +103,95 @@ export function RecipeDetailPage() {
           <img alt="" className="size-5" src={backIcon} />
         </Link>
 
-        <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(260px,0.65fr)_minmax(420px,1.35fr)]">
-          <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-nutriplan-primary p-8 text-center">
-            <div>
-              <div className="mx-auto grid size-24 place-items-center rounded-full bg-nutriplan-selected">
-                <img alt="" className="size-14" src={forkIcon} />
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)]">
+          <div className="space-y-5">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-nutriplan-selected-soft shadow-[0_8px_24px_rgba(0,80,55,0.10)]">
+              <img
+                alt=""
+                className="size-full object-cover"
+                src={recipeImages[recipe.tipoComida]}
+              />
+            </div>
+
+            <section className="rounded-2xl border border-nutriplan-border bg-white p-6 shadow-[0_6px_20px_rgba(0,80,55,0.05)]">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-xl font-bold text-nutriplan-heading">
+                  Así lo preparas
+                </h2>
+                <span className="rounded-full bg-nutriplan-selected-soft px-3 py-1 text-xs font-bold text-nutriplan-primary">
+                  {preparationSteps.length} {preparationSteps.length === 1 ? 'paso' : 'pasos'}
+                </span>
               </div>
-              <p className="mt-6 text-sm font-semibold uppercase tracking-[0.14em] text-white/70">
-                {recipe.tipoComida}
-              </p>
-              <p className="mt-2 text-sm text-white/75">
-                Información del catálogo NutriPlan
-              </p>
-            </div>
+              {preparationSteps.length > 0 ? (
+                <ol className="mt-5 space-y-4">
+                  {preparationSteps.map((step, index) => (
+                    <li className="flex items-start gap-3" key={`${step}-${index}`}>
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-nutriplan-primary text-xs font-bold text-white">
+                        {index + 1}
+                      </span>
+                      <p className="pt-1 text-sm leading-7 text-nutriplan-muted">{step}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-5 text-sm leading-7 text-nutriplan-muted">
+                  Esta receta no tiene instrucciones registradas.
+                </p>
+              )}
+            </section>
           </div>
 
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-nutriplan-secondary">
-              Detalle de receta
-            </p>
-            <h1 className="mt-3 text-3xl font-bold leading-tight text-nutriplan-heading lg:text-4xl">
-              {recipe.nombre}
-            </h1>
-            <p className="mt-4 text-base leading-7 text-nutriplan-muted">
-              {recipe.descripcion}
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <RecipeFact
-                icon={clockIcon}
-                label="Preparación"
-                value={`${recipe.tiempoPreparacionMinutos} min`}
-              />
-              <RecipeFact label="Porciones" value={String(recipe.porciones)} />
-              <RecipeFact
-                label="Costo estimado"
-                value={`S/ ${recipe.costoEstimado.toFixed(2)}`}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-nutriplan-border bg-white p-6 shadow-[0_4px_14px_rgba(0,41,20,0.04)]">
-            <h2 className="text-xl font-bold text-nutriplan-heading">Ingredientes</h2>
-            {recipe.ingredientes.length > 0 ? (
-              <ul className="mt-5 divide-y divide-[#e6ece5]">
-                {recipe.ingredientes.map((ingredient) => (
-                  <li
-                    className="flex items-center justify-between gap-4 py-3 text-sm"
-                    key={ingredient.alimentoId}
-                  >
-                    <span className="font-medium text-nutriplan-heading">
-                      {ingredient.alimentoNombre}
-                    </span>
-                    <span className="shrink-0 text-right text-nutriplan-muted">
-                      {ingredient.cantidad} {ingredient.unidadMedida}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-5 text-sm text-nutriplan-muted">
-                Esta receta no tiene ingredientes registrados.
+          <div className="space-y-5">
+            <section>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-nutriplan-secondary">
+                Detalle de receta
               </p>
-            )}
-          </section>
+              <h1 className="mt-1 text-2xl font-bold leading-tight text-nutriplan-heading lg:text-3xl">
+                {recipe.nombre}
+              </h1>
+              <p className="mt-3 text-base leading-6 text-nutriplan-muted">
+                {recipe.descripcion}
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <RecipeFact
+                  icon={clockIcon}
+                  label="Preparación"
+                  value={
+                    recipe.tiempoPreparacionMinutos === null
+                      ? 'Pendiente'
+                      : `${recipe.tiempoPreparacionMinutos} min`
+                  }
+                />
+                <RecipeFact label="Categoría" value={recipe.tipoComida} />
+                <RecipeFact label="Porciones" value={String(recipe.porciones)} />
+              </div>
+            </section>
 
-          <section className="rounded-2xl border border-nutriplan-border bg-white p-6 shadow-[0_4px_14px_rgba(0,41,20,0.04)]">
-            <h2 className="text-xl font-bold text-nutriplan-heading">Preparación</h2>
-            <p className="mt-5 whitespace-pre-line text-sm leading-7 text-nutriplan-muted">
-              {recipe.instrucciones || 'Esta receta no tiene instrucciones registradas.'}
-            </p>
-          </section>
+            <section className="rounded-2xl border border-nutriplan-border bg-white p-6 shadow-[0_6px_20px_rgba(0,80,55,0.05)]">
+              <h2 className="text-xl font-bold text-nutriplan-heading">Ingredientes</h2>
+              {recipe.ingredientes.length > 0 ? (
+                <ul className="mt-5 divide-y divide-[#e6ece5]">
+                  {recipe.ingredientes.map((ingredient) => (
+                    <li
+                      className="flex items-center justify-between gap-4 py-3 text-sm"
+                      key={ingredient.alimentoId}
+                    >
+                      <span className="font-medium text-nutriplan-heading">
+                        {ingredient.alimentoNombre}
+                      </span>
+                      <span className="shrink-0 text-right text-nutriplan-muted">
+                        {ingredient.cantidad} {ingredient.unidadMedida}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-5 text-sm text-nutriplan-muted">
+                  Esta receta no tiene ingredientes registrados.
+                </p>
+              )}
+            </section>
+          </div>
         </div>
       </div>
     </section>

@@ -1,26 +1,59 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getApiErrorMessage } from '../services/auth'
+import {
+  consumeGoogleAuthCallback,
+  getApiErrorMessage,
+  startGoogleLogin,
+} from '../services/auth'
 import { useAuth } from '../context/useAuth'
 import { AuthPageShell } from './auth/AuthPageShell'
 
 export function RegisterPage() {
-  const { register } = useAuth()
+  const { loginWithResponse, register } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [budget, setBudget] = useState('15')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const callback = consumeGoogleAuthCallback()
+
+    if (!callback) {
+      return
+    }
+
+    if ('error' in callback) {
+      setErrorMessage(callback.error)
+      return
+    }
+
+    loginWithResponse(callback.response)
+    navigate('/dashboard', { replace: true })
+  }, [loginWithResponse, navigate])
+
+  function handleGoogleLogin() {
+    setErrorMessage('')
+    setIsSubmitting(true)
+
+    try {
+      startGoogleLogin('/registro')
+    } catch (error) {
+      setIsSubmitting(false)
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos continuar con Google.',
+      )
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setErrorMessage('')
-
-    const normalizedBudget = Number(budget)
 
     if (name.trim().length < 2) {
       setErrorMessage('Ingresa un nombre de al menos 2 caracteres.')
@@ -32,13 +65,15 @@ export function RegisterPage() {
       return
     }
 
-    if (password !== passwordConfirmation) {
-      setErrorMessage('Las contraseñas no coinciden.')
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
+      setErrorMessage(
+        'La contraseña debe incluir una mayúscula, una minúscula y un número.',
+      )
       return
     }
 
-    if (!Number.isFinite(normalizedBudget) || normalizedBudget < 0.01) {
-      setErrorMessage('El presupuesto diario debe ser mayor a 0.')
+    if (password !== passwordConfirmation) {
+      setErrorMessage('Las contraseñas no coinciden.')
       return
     }
 
@@ -49,11 +84,9 @@ export function RegisterPage() {
         email: email.trim(),
         name: name.trim(),
         password,
-        dailyBudget: normalizedBudget,
       })
-      navigate('/login', {
+      navigate('/configuracion-inicial', {
         replace: true,
-        state: { message: 'Tu cuenta fue creada. Ahora puedes iniciar sesión.' },
       })
     } catch (error) {
       setErrorMessage(
@@ -70,10 +103,8 @@ export function RegisterPage() {
   return (
     <AuthPageShell
       description="Empieza a organizar tus comidas con un plan pensado para ti."
-      eyebrow="Diseña tu"
-      title="rutina saludable"
     >
-      <div className="mx-auto w-full max-w-[470px]">
+      <div className="mx-auto w-full max-w-[560px]">
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-nutriplan-secondary">
           Primer paso
         </p>
@@ -93,14 +124,14 @@ export function RegisterPage() {
           </div>
         )}
 
-        <form className="mt-8 grid gap-5 sm:grid-cols-2" onSubmit={handleSubmit}>
-          <label className="block sm:col-span-2">
+        <form className="mt-9 space-y-6" onSubmit={handleSubmit}>
+          <label className="block">
             <span className="mb-2 block text-sm font-semibold text-nutriplan-heading">
               Nombre
             </span>
             <input
               autoComplete="name"
-              className="auth-input"
+              className="auth-input min-h-[52px]"
               minLength={2}
               onChange={(event) => setName(event.target.value)}
               placeholder="Tu nombre"
@@ -110,13 +141,13 @@ export function RegisterPage() {
             />
           </label>
 
-          <label className="block sm:col-span-2">
+          <label className="block">
             <span className="mb-2 block text-sm font-semibold text-nutriplan-heading">
               Correo electrónico
             </span>
             <input
               autoComplete="email"
-              className="auth-input"
+              className="auth-input min-h-[52px]"
               onChange={(event) => setEmail(event.target.value)}
               placeholder="tu correo@ejemplo.com"
               required
@@ -131,7 +162,7 @@ export function RegisterPage() {
             </span>
             <input
               autoComplete="new-password"
-              className="auth-input"
+              className="auth-input min-h-[52px]"
               minLength={8}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Mínimo 8 caracteres"
@@ -147,7 +178,7 @@ export function RegisterPage() {
             </span>
             <input
               autoComplete="new-password"
-              className="auth-input"
+              className="auth-input min-h-[52px]"
               onChange={(event) => setPasswordConfirmation(event.target.value)}
               placeholder="Repite tu contraseña"
               required
@@ -156,37 +187,32 @@ export function RegisterPage() {
             />
           </label>
 
-          <label className="block sm:col-span-2">
-            <span className="mb-2 block text-sm font-semibold text-nutriplan-heading">
-              Presupuesto diario
-            </span>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm font-semibold text-nutriplan-muted">
-                S/
-              </span>
-              <input
-                className="auth-input pl-11"
-                min="0.01"
-                onChange={(event) => setBudget(event.target.value)}
-                required
-                step="0.01"
-                type="number"
-                value={budget}
-              />
-            </div>
-            <span className="mt-1 block text-xs text-nutriplan-muted">
-              Lo podrás actualizar después desde tu perfil.
-            </span>
-          </label>
-
           <button
-            className="auth-primary-button sm:col-span-2"
+            className="auth-primary-button min-h-[52px]"
             disabled={isSubmitting}
             type="submit"
           >
             {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
         </form>
+
+        <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-nutriplan-muted">
+          <span className="h-px flex-1 bg-nutriplan-border" />
+          <span>o</span>
+          <span className="h-px flex-1 bg-nutriplan-border" />
+        </div>
+
+        <button
+          className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-nutriplan-border bg-white px-4 text-sm font-bold text-nutriplan-heading transition-colors hover:border-nutriplan-secondary disabled:cursor-wait disabled:opacity-60"
+          disabled={isSubmitting}
+          onClick={handleGoogleLogin}
+          type="button"
+        >
+          <span className="grid size-6 place-items-center rounded-full border border-[#d7e6d4] text-sm font-bold text-[#4285f4]">
+            G
+          </span>
+          Continuar con Google
+        </button>
 
         <p className="mt-8 text-center text-sm text-nutriplan-muted">
           ¿Ya tienes una cuenta?{' '}

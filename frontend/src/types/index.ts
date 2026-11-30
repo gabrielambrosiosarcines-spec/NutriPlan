@@ -17,7 +17,12 @@ export type RegisterRequest = {
   email: string
   password: string
   name: string
-  dailyBudget: number
+}
+
+export type ChangePasswordRequest = {
+  contrasenaActual: string
+  nuevaContrasena: string
+  confirmacionNuevaContrasena: string
 }
 
 export type LoginResponse = {
@@ -36,6 +41,7 @@ export type AuthContextValue = {
   isAuthenticated: boolean
   session: AuthSession | null
   login: (request: LoginRequest) => Promise<void>
+  loginWithResponse: (response: LoginResponse) => void
   register: (request: RegisterRequest) => Promise<void>
   logout: () => void
 }
@@ -64,7 +70,10 @@ export type ApiExcludedFood = {
 export type ApiProfile = {
   usuarioId: string
   nombre: string
-  presupuestoDiario: number
+  presupuestoDiario: number | null
+  onboardingCompletado: boolean
+  tieneFotoPerfil: boolean
+  fotoPerfilActualizadaEnUtc: string | null
 }
 
 export type UpdateProfileRequest = {
@@ -111,9 +120,9 @@ export type ApiRecipe = {
   id: number
   nombre: string
   descripcion: string
-  tiempoPreparacionMinutos: number
+  tiempoPreparacionMinutos: number | null
   porciones: number
-  costoEstimado: number
+  costoEstimado: number | null
   tipoComida: 'Desayuno' | 'Almuerzo' | 'Cena' | 'Merienda'
 }
 

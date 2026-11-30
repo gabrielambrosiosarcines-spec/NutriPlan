@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import backIcon from '../assets/figma/back.svg'
 import { RecipeCard } from '../components/recipes/RecipeCard'
@@ -22,9 +22,12 @@ export function RecipesPage() {
   const [maxCost, setMaxCost] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
+  const latestRequestId = useRef(0)
 
   useEffect(() => {
     let isMounted = true
+    const requestId = ++latestRequestId.current
+    const controller = new AbortController()
 
     async function loadRecipes() {
       setIsLoading(true)
@@ -36,13 +39,17 @@ export function RecipesPage() {
           tipoComida: selectedType || undefined,
           tiempoMaximoMinutos: maxTime ? Number(maxTime) : undefined,
           costoMaximo: maxCost ? Number(maxCost) : undefined,
-        })
+        }, controller.signal)
 
-        if (isMounted) {
+        if (isMounted && requestId === latestRequestId.current) {
           setRecipes(result)
         }
       } catch (error) {
-        if (isMounted) {
+        if (
+          isMounted &&
+          requestId === latestRequestId.current &&
+          !controller.signal.aborted
+        ) {
           setErrorMessage(
             getApiErrorMessage(
               error,
@@ -51,7 +58,7 @@ export function RecipesPage() {
           )
         }
       } finally {
-        if (isMounted) {
+        if (isMounted && requestId === latestRequestId.current) {
           setIsLoading(false)
         }
       }
@@ -61,6 +68,7 @@ export function RecipesPage() {
 
     return () => {
       isMounted = false
+      controller.abort()
     }
   }, [maxCost, maxTime, query, selectedType])
 

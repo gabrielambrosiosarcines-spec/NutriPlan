@@ -10,6 +10,7 @@ import type {
   AuthContextValue,
   AuthSession,
   LoginRequest,
+  LoginResponse,
   RegisterRequest,
 } from '../types'
 import { AuthContext } from './AuthContext'
@@ -44,6 +45,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   async function login(request: LoginRequest) {
     const response = await loginUser(request)
+    loginWithResponse(response)
+  }
+
+  async function register(request: RegisterRequest) {
+    await registerUser(request)
+    await login({
+      email: request.email,
+      password: request.password,
+    })
+  }
+
+  function logout() {
+    clearStoredSession()
+    setSession(null)
+  }
+
+  function loginWithResponse(response: LoginResponse) {
     const nextSession = {
       token: response.token,
       expiresAt: response.expiraEnUtc,
@@ -54,19 +72,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setSession(nextSession)
   }
 
-  async function register(request: RegisterRequest) {
-    await registerUser(request)
-  }
-
-  function logout() {
-    clearStoredSession()
-    setSession(null)
-  }
-
   const value = useMemo<AuthContextValue>(
     () => ({
       isAuthenticated: session !== null,
       login,
+      loginWithResponse,
       logout,
       register,
       session,

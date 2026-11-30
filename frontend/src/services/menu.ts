@@ -6,6 +6,13 @@ export async function getCurrentMenu() {
   return response.data
 }
 
+export async function getMenuById(menuId: number) {
+  const response = await api.get<ApiCurrentMenu>(
+    `/api/menus-semanales/${menuId}`,
+  )
+  return response.data
+}
+
 export async function generateWeeklyMenu() {
   const response = await api.post<ApiCurrentMenu>('/api/menus-semanales', {})
   return response.data

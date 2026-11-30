@@ -5,15 +5,21 @@ import cartIcon from '../assets/figma/quick-cart.svg'
 import { WeeklyMealCard } from '../components/weekly-menu/WeeklyMealCard'
 import { WeekDaySelector } from '../components/weekly-menu/WeekDaySelector'
 import { getApiErrorMessage } from '../services/auth'
+import { getStoredSession } from '../services/session'
 import {
   generateWeeklyMenu,
   getCurrentMenu,
+  getMenuById,
   regenerateMenuMeal,
 } from '../services/menu'
 import type { ApiCurrentMenu } from '../types'
 
+const weeklyMenuIdStoragePrefix = 'nutriplan.weeklyMenuId'
+
 export function WeeklyMenuPage() {
+  const initialMenuId = useMemo(() => readStoredMenuId(), [])
   const [menu, setMenu] = useState<ApiCurrentMenu | null>(null)
+  const [menuId, setMenuId] = useState<number | null>(initialMenuId)
   const [selectedDate, setSelectedDate] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -23,16 +29,18 @@ export function WeeklyMenuPage() {
   useEffect(() => {
     let isMounted = true
 
-    async function loadMenu() {
+    async function loadInitialMenu() {
       setIsLoading(true)
       setErrorMessage('')
 
       try {
-        const currentMenu = await getCurrentMenu()
+         const loadedMenu = await loadMenu(initialMenuId)
 
         if (isMounted) {
-          setMenu(currentMenu)
-          setSelectedDate(currentMenu.dias[0]?.fecha ?? '')
+          setMenu(loadedMenu)
+          setMenuId(loadedMenu.id)
+          rememberMenuId(loadedMenu.id)
+          setSelectedDate(loadedMenu.dias[0]?.fecha ?? '')
         }
       } catch (error) {
         if (
@@ -53,12 +61,12 @@ export function WeeklyMenuPage() {
       }
     }
 
-    void loadMenu()
+    void loadInitialMenu()
 
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [initialMenuId])
 
   const selectedDay = useMemo(
     () =>
@@ -85,8 +93,11 @@ export function WeeklyMenuPage() {
 
     try {
       const generatedMenu = await generateWeeklyMenu()
-      setMenu(generatedMenu)
-      setSelectedDate(generatedMenu.dias[0]?.fecha ?? '')
+      const loadedMenu = await getMenuById(generatedMenu.id)
+      setMenu(loadedMenu)
+      setMenuId(loadedMenu.id)
+      rememberMenuId(loadedMenu.id)
+      setSelectedDate(loadedMenu.dias[0]?.fecha ?? '')
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(
@@ -108,9 +119,12 @@ export function WeeklyMenuPage() {
     setErrorMessage('')
 
     try {
-      await regenerateMenuMeal(menu.id, mealId)
-      const updatedMenu = await getCurrentMenu()
+      const targetMenuId = menuId ?? menu.id
+      await regenerateMenuMeal(targetMenuId, mealId)
+      const updatedMenu = await getMenuById(targetMenuId)
       setMenu(updatedMenu)
+      setMenuId(updatedMenu.id)
+      rememberMenuId(updatedMenu.id)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(
@@ -128,14 +142,14 @@ export function WeeklyMenuPage() {
   }
 
   return (
-    <section className="min-h-screen bg-nutriplan-surface px-5 pb-12 pt-8 sm:px-8 lg:px-12 lg:pt-10">
-      <div className="mx-auto max-w-6xl">
+    <section className="min-h-screen bg-nutriplan-background px-4 pb-10 pt-6 sm:px-8 sm:pt-8 lg:px-10 lg:pb-12 lg:pt-10">
+      <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-nutriplan-secondary">
               Planificación
             </p>
-            <h1 className="mt-3 text-3xl font-bold leading-tight text-nutriplan-heading lg:text-4xl">
+            <h1 className="mt-2 text-3xl font-bold leading-tight text-nutriplan-heading lg:text-4xl">
               Mi menú semanal
             </h1>
             <p className="mt-3 text-base leading-7 text-nutriplan-muted">
@@ -143,12 +157,22 @@ export function WeeklyMenuPage() {
             </p>
           </div>
           {menu && (
-            <div className="rounded-xl border border-nutriplan-border bg-white px-4 py-3 text-sm text-nutriplan-muted">
-              <span className="font-semibold text-nutriplan-heading">
-                {formatDateRange(menu.fechaInicio, menu.fechaFin)}
-              </span>
-              <span className="mx-2">·</span>
-              <span>{menu.estado}</span>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <div className="rounded-xl border border-nutriplan-border bg-white px-4 py-3 text-sm text-nutriplan-muted">
+                <span className="font-semibold text-nutriplan-heading">
+                  {formatDateRange(menu.fechaInicio, menu.fechaFin)}
+                </span>
+                <span className="mx-2">·</span>
+                <span>{menu.estado}</span>
+              </div>
+              <button
+                className="min-h-11 rounded-xl border border-nutriplan-primary bg-white px-4 text-sm font-bold text-nutriplan-primary hover:bg-nutriplan-selected-soft disabled:cursor-wait disabled:opacity-60"
+                disabled={isGenerating || regeneratingMealId !== null}
+                onClick={() => void handleGenerate()}
+                type="button"
+              >
+                {isGenerating ? 'Regenerando menú…' : 'Regenerar menú completo'}
+              </button>
             </div>
           )}
         </div>
@@ -156,7 +180,7 @@ export function WeeklyMenuPage() {
         {errorMessage && (
           <div
             aria-live="polite"
-            className="mt-6 rounded-xl border border-[#e7b6b6] bg-[#fff4f4] px-4 py-3 text-sm text-[#a32929]"
+            className="mt-5 rounded-xl border border-[#e7b6b6] bg-[#fff4f4] px-4 py-3 text-sm text-[#a32929]"
           >
             {errorMessage}
           </div>
@@ -191,14 +215,14 @@ export function WeeklyMenuPage() {
         ) : (
           <>
             {menu.advertencias.length > 0 && (
-              <div className="mt-7 rounded-xl border border-[#ecd5a9] bg-[#fff9eb] px-4 py-3 text-sm leading-6 text-[#7b5a22]">
+              <div className="mt-6 rounded-xl border border-[#ecd5a9] bg-[#fff9eb] px-4 py-3 text-sm leading-6 text-[#7b5a22]">
                 {menu.advertencias.map((warning) => (
                   <p key={warning}>{warning}</p>
                 ))}
               </div>
             )}
 
-            <div className="mt-8">
+            <div className="mt-7">
               <WeekDaySelector
                 days={menu.dias}
                 onMove={moveDay}
@@ -208,7 +232,7 @@ export function WeeklyMenuPage() {
             </div>
 
             {selectedDay ? (
-              <section className="mt-6">
+                <section className="mt-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <h2 className="text-2xl font-bold text-nutriplan-heading">
@@ -224,7 +248,7 @@ export function WeeklyMenuPage() {
                   </span>
                 </div>
 
-                <div className="mt-5 grid max-w-5xl gap-4 lg:grid-cols-2">
+                <div className="mt-5 grid w-full gap-4 lg:grid-cols-2">
                   {selectedDay.comidas.map((meal) => (
                     <WeeklyMealCard
                       isRegenerating={regeneratingMealId === meal.id}
@@ -248,7 +272,7 @@ export function WeeklyMenuPage() {
             )}
 
             <Link
-              className="mt-8 flex min-h-12 max-w-5xl items-center justify-center gap-2 rounded-xl bg-nutriplan-selected px-4 text-sm font-bold text-nutriplan-primary hover:bg-[#b9e200]"
+              className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nutriplan-selected px-4 text-sm font-bold text-nutriplan-primary hover:bg-[#b9e200]"
               to="/lista-compras"
             >
               <img alt="" className="size-6" src={cartIcon} />
@@ -285,6 +309,45 @@ function formatLongDate(date: string) {
   }).format(new Date(`${date}T12:00:00Z`))
 
   return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+}
+
+async function loadMenu(menuId: number | null) {
+  if (menuId === null) {
+    return getCurrentMenu()
+  }
+
+  try {
+    return await getMenuById(menuId)
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      forgetMenuId()
+      return getCurrentMenu()
+    }
+
+    throw error
+  }
+}
+
+function getMenuIdStorageKey() {
+  const userId = getStoredSession()?.user.id ?? 'anonymous'
+  return `${weeklyMenuIdStoragePrefix}:${userId}`
+}
+
+function readStoredMenuId() {
+  const rawMenuId = window.sessionStorage.getItem(getMenuIdStorageKey())
+  const parsedMenuId = rawMenuId === null ? Number.NaN : Number(rawMenuId)
+
+  return Number.isInteger(parsedMenuId) && parsedMenuId > 0
+    ? parsedMenuId
+    : null
+}
+
+function rememberMenuId(menuId: number) {
+  window.sessionStorage.setItem(getMenuIdStorageKey(), String(menuId))
+}
+
+function forgetMenuId() {
+  window.sessionStorage.removeItem(getMenuIdStorageKey())
 }
 
 type MenuStateProps = {

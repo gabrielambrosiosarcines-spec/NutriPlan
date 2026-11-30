@@ -8,7 +8,10 @@ export type RecipeFilters = {
   costoMaximo?: number
 }
 
-export async function getRecipes(filters: RecipeFilters = {}) {
+export async function getRecipes(
+  filters: RecipeFilters = {},
+  signal?: AbortSignal,
+) {
   const response = await api.get<ApiRecipe[]>('/api/recetas', {
     params: {
       Busqueda: filters.busqueda || undefined,
@@ -16,6 +19,7 @@ export async function getRecipes(filters: RecipeFilters = {}) {
       TiempoMaximoMinutos: filters.tiempoMaximoMinutos || undefined,
       CostoMaximo: filters.costoMaximo || undefined,
     },
+    signal,
   })
   return response.data
 }
