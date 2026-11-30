@@ -3,6 +3,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using NutriPlan.Api.Auth;
@@ -35,6 +37,20 @@ var googleAuthenticationOptions = builder.Configuration
     .GetSection(GoogleAuthenticationOptions.SectionName)
     .Get<GoogleAuthenticationOptions>()
     ?? new GoogleAuthenticationOptions();
+
+if (builder.Environment.IsProduction())
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+
+        // Render's proxy addresses are not fixed. The service is reached
+        // through Render's trusted edge, so accept its forwarded scheme.
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -115,6 +131,11 @@ if (googleAuthenticationOptions.IsConfigured)
             options.ClientSecret = googleAuthenticationOptions.ClientSecret;
             options.SignInScheme = GoogleAuthenticationOptions.ExternalCookieScheme;
             options.SaveTokens = false;
+            if (builder.Environment.IsProduction())
+            {
+                options.CorrelationCookie.SameSite = SameSiteMode.None;
+                options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+            }
             options.Scope.Add("openid");
             options.Scope.Add("profile");
             options.Scope.Add("email");
@@ -153,6 +174,11 @@ builder.Services.AddSingleton<UnidadMedidaService>();
 builder.Services.AddScoped<ListaCompraService>();
 
 var app = builder.Build();
+
+if (app.Environment.IsProduction())
+{
+    app.UseForwardedHeaders();
+}
 
 if (app.Environment.IsDevelopment())
 {
